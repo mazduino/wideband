@@ -59,8 +59,8 @@
 // *******************************
 //          AUX outputs
 // *******************************
-// OpAmp with 82K + 160K
-#define AUXOUT_GAIN         ((82.0 + 160.0) / 160.0)
+// OpAmp gain 1 + 51K / 100K (MazduinoWBO-X2 uses basic parts; lambda-x2 had 82K / 160K)
+#define AUXOUT_GAIN         ((51.0 + 100.0) / 100.0)
 
 // *******************************
 // With heater constantly on we
