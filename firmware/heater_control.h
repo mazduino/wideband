@@ -8,6 +8,8 @@
 #include "pid.h"
 #include "timer.h"
 
+#include "../for_rusefi/wideband_can.h"
+
 enum class HeaterState
 {
     Preheat,
@@ -31,7 +33,7 @@ class HeaterControllerBase : public IHeaterController
 {
 public:
     HeaterControllerBase(int ch, int preheatTimeSec, int warmupTimeSec);
-    void Configure(float targetTempC, float targetEsr);
+    void Configure(float targetTempC, float targetEsr, wbo::SensorType sensorType = wbo::SensorType::LSU49);
     void Update(const ISampler& sampler, HeaterAllow heaterAllowState) override;
 
     bool IsRunningClosedLoop() const override;

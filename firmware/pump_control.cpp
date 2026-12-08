@@ -12,10 +12,18 @@ struct pump_control_state {
     Pid pumpPid;
 };
 
-// common for LSU4.2, LSU4.9 and LSU ADV
+// common for LSU4.9 and LSU ADV
 PidConfig boschPumpPidConfig = {
     .kP = 50,
     .kI = 10000,
+    .kD = 0,
+    .clamp = 10,
+};
+
+// LSU4.2 free-air bench validation: Kp=50 oscillates; Kp=10 is stable.
+PidConfig lsu42PumpPidConfig = {
+    .kP = 10,
+    .kI = 200,
     .kD = 0,
     .clamp = 10,
 };
@@ -79,6 +87,8 @@ static void PumpThread(void*)
                 // Do this on each iteration as user may want to change settings on the fly
                 if (GetSensorType() == SensorType::LSU49_FAE) {
                     s.pumpPid.Configure(&faePumpPidConfig);
+                } else if (GetSensorType() == SensorType::LSU42) {
+                    s.pumpPid.Configure(&lsu42PumpPidConfig);
                 } else {
                     s.pumpPid.Configure(&boschPumpPidConfig);
                 }

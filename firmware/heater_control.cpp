@@ -5,12 +5,22 @@
 
 using namespace wbo;
 
+// PID config for LSU 4.9 and LSU ADV sensors
 static const PidConfig heaterPidConfig =
 {
     .kP = 0.3f,      // kP
     .kI = 0.3f,      // kI
     .kD = 0.01f,     // kD
     .clamp = 3.0f,      // Integrator clamp (volts)
+};
+
+// PID config for LSU 4.2 sensor - gentler control to prevent oscillation
+static const PidConfig heaterPidConfig42 =
+{
+    .kP = 0.25f,     // kP - slightly lower proportional gain
+    .kI = 0.15f,     // kI - much lower integral to prevent windup/overshoot
+    .kD = 0.03f,     // kD - higher derivative to dampen oscillations
+    .clamp = 3.0f,   // Integrator clamp (volts)
 };
 
 HeaterControllerBase::HeaterControllerBase(int ch, int preheatTimeSec, int warmupTimeSec)
@@ -21,10 +31,13 @@ HeaterControllerBase::HeaterControllerBase(int ch, int preheatTimeSec, int warmu
 {
 }
 
-void HeaterControllerBase::Configure(float targetTempC, float targetEsr)
+void HeaterControllerBase::Configure(float targetTempC, float targetEsr, SensorType sensorType)
 {
     m_targetTempC = targetTempC;
     m_targetEsr = targetEsr;
+
+    // LSU 4.2 needs gentler control to prevent oscillation
+    m_pid.Configure((sensorType == SensorType::LSU42) ? &heaterPidConfig42 : &heaterPidConfig);
 
     m_preheatTimer.reset();
     m_warmupTimer.reset();

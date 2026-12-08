@@ -81,14 +81,14 @@ static void HeaterThread(void*)
         switch (GetSensorType())
         {
             case SensorType::LSU42:
-                h.Configure(730, 80);
+                h.Configure(730, 80, SensorType::LSU42);
                 break;
             case SensorType::LSUADV:
-                h.Configure(785, 300);
+                h.Configure(785, 300, SensorType::LSUADV);
                 break;
             case SensorType::LSU49:
             case SensorType::LSU49_FAE:
-                h.Configure(780, 300);
+                h.Configure(780, 300, GetSensorType());
                 break;
         }
     }
