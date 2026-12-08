@@ -183,7 +183,7 @@
                                      PIN_MODE_ANALOG(GPIOA_PIN1) |         \
                                      PIN_MODE_ANALOG(GPIOA_PIN2) |         \
                                      PIN_MODE_ANALOG(GPIOA_PIN3) |         \
-                                     PIN_MODE_INPUT(GPIOA_PIN4) |          \
+                                     PIN_MODE_ALTERNATE(GPIOA_PIN4) |      \
                                      PIN_MODE_INPUT(GPIOA_PIN5) |          \
                                      PIN_MODE_ALTERNATE(GPIOA_PIN6) |      \
                                      PIN_MODE_ALTERNATE(GPIOA_PIN7) |      \
@@ -215,7 +215,7 @@
                                      PIN_OSPEED_LOW(GPIOA_PIN1) |        \
                                      PIN_OSPEED_LOW(GPIOA_PIN2) |         \
                                      PIN_OSPEED_LOW(GPIOA_PIN3) |         \
-                                     PIN_OSPEED_LOW(GPIOA_PIN4) |        \
+                                     PIN_OSPEED_HIGH(GPIOA_PIN4) |        \
                                      PIN_OSPEED_LOW(GPIOA_PIN5) |         \
                                      PIN_OSPEED_LOW(GPIOA_PIN6) |        \
                                      PIN_OSPEED_LOW(GPIOA_PIN7) |        \
@@ -231,7 +231,7 @@
                                      PIN_PUPDR_PULLUP(GPIOA_PIN1) |       \
                                      PIN_PUPDR_PULLUP(GPIOA_PIN2) |     \
                                      PIN_PUPDR_PULLUP(GPIOA_PIN3) |       \
-                                     PIN_PUPDR_PULLUP(GPIOA_PIN4) |       \
+                                     PIN_PUPDR_PULLDOWN(GPIOA_PIN4) |       \
                                      PIN_PUPDR_PULLUP(GPIOA_PIN5) |       \
                                      PIN_PUPDR_PULLUP(GPIOA_PIN6) |       \
                                      PIN_PUPDR_PULLUP(GPIOA_PIN7) |       \
@@ -263,7 +263,7 @@
                                      PIN_AFIO_AF(GPIOA_PIN1, 0U) |        \
                                      PIN_AFIO_AF(GPIOA_PIN2, 0U) |        \
                                      PIN_AFIO_AF(GPIOA_PIN3, 0U) |        \
-                                     PIN_AFIO_AF(GPIOA_PIN4, 0U) |        \
+                                     PIN_AFIO_AF(GPIOA_PIN4, 4U) |        \
                                      PIN_AFIO_AF(GPIOA_PIN5, 0U) |        \
                                      PIN_AFIO_AF(GPIOA_PIN6, 1U) |        \
                                      PIN_AFIO_AF(GPIOA_PIN7, 2U))

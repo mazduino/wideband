@@ -6,6 +6,7 @@
 
 #include "sampling.h"
 #include "port.h"
+#include "auxout.h"
 
 static Sampler samplers[AFR_CHANNELS];
 
@@ -68,6 +69,10 @@ static void SamplingThread(void*)
         {
             samplers[ch].ApplySample(result.ch[ch], result.VirtualGroundVoltageInt);
         }
+
+#ifdef AUXOUT_IN_SAMPLING_THREAD
+        AuxOutUpdate();
+#endif
 
 #if defined(TS_ENABLED)
         /* tunerstudio */

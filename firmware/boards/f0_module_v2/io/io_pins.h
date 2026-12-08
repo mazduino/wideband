@@ -23,6 +23,12 @@
 #define PUMP_DAC_PWM_DEVICE PWMD3
 #define PUMP_DAC_PWM_CHANNEL_0 0
 
+// PA4 - analog output, TIM14_CH1 (AF4)
+#define AUXOUT_DAC_PWM_DEVICE PWMD14
+#define AUXOUT_DAC_PWM_CHANNEL_0 0
+// No RAM for a dedicated aux out thread on F042: update from the sampling thread
+#define AUXOUT_IN_SAMPLING_THREAD
+
 #define ID_SEL1_PORT GPIOB
 #define ID_SEL1_PIN 1
 

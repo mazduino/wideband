@@ -18,3 +18,10 @@
 // *******************************
 #define VM_RESISTOR_VALUE (10)
 
+// *******************************
+//    Analog output
+// *******************************
+// PA4 PWM -> two RC stages (3.3k/100n) -> MCP6001 non-inverting, gain 1 + 10k/20k (rusEFI-Wideband v2.1):
+// 0-3.3V becomes 0-4.95V. Keep in sync with R38/R39 on the analog_out sheet.
+#define AUXOUT_GAIN ((10.0 + 20.0) / 20.0)
+

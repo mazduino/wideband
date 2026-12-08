@@ -119,6 +119,11 @@
 #define STM32_PWM_TIM1_IRQ_PRIORITY         3
 #define STM32_PWM_TIM2_IRQ_PRIORITY         3
 #define STM32_PWM_TIM3_IRQ_PRIORITY         3
+#define STM32_PWM_USE_TIM14                 TRUE
+#define STM32_PWM_TIM14_IRQ_PRIORITY        3
+// The analog output runs without callbacks, so TIM14 never raises an interrupt.
+// ChibiOS has no TIM14 ISR for F0; tell the PWM driver none is needed.
+#define STM32_TIM14_SUPPRESS_ISR
 
 /*
  * SERIAL driver system settings.

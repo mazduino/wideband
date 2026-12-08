@@ -154,6 +154,43 @@ static float AuxGetInputSignal(AuxOutputMode sel)
     return 0;
 }
 
+static void AuxOutUpdateOnce(const Configuration* cfg)
+{
+    for (int ch = 0; ch < AFR_CHANNELS; ch++)
+    {
+        float input = AuxGetInputSignal(cfg->auxOutputSource[ch]);
+        float voltage = interpolate2d(input, cfg->auxOutBins[ch], cfg->auxOutValues[ch]);
+
+        SetAuxDac(ch, voltage);
+    }
+}
+
+#ifdef AUXOUT_IN_SAMPLING_THREAD
+// Taken once in InitAuxDac(): GetConfiguration() puts a whole Configuration on
+// the stack, which overflows the small sampling thread stack.
+static const Configuration* auxCfg = nullptr;
+
+// Boards without RAM for one more thread (F042) update the output from the
+// sampling thread instead, at most every 10 ms.
+void AuxOutUpdate()
+{
+    if (!auxCfg)
+    {
+        return;
+    }
+
+    static systime_t lastUpdate = 0;
+
+    systime_t now = chVTGetSystemTimeX();
+    if (chTimeDiffX(lastUpdate, now) < TIME_MS2I(10))
+    {
+        return;
+    }
+    lastUpdate = now;
+
+    AuxOutUpdateOnce(auxCfg);
+}
+#else
 /* TODO: merge with some other communication thread? */
 static THD_WORKING_AREA(waAuxOutThread, 256);
 void AuxOutThread(void*)
@@ -164,17 +201,16 @@ void AuxOutThread(void*)
 
     while(1)
     {
-        for (int ch = 0; ch < AFR_CHANNELS; ch++)
-        {
-            float input = AuxGetInputSignal(cfg->auxOutputSource[ch]);
-            float voltage = interpolate2d(input, cfg->auxOutBins[ch], cfg->auxOutValues[ch]);
-
-            SetAuxDac(ch, voltage);
-        }
+        AuxOutUpdateOnce(cfg);
 
         chThdSleepMilliseconds(10);
     }
 }
+
+void AuxOutUpdate()
+{
+}
+#endif
 
 void InitAuxDac()
 {
@@ -193,12 +229,20 @@ void InitAuxDac()
     SetAuxDac(0, 0.0);
 #endif
 
+#ifdef AUXOUT_IN_SAMPLING_THREAD
+    auxCfg = GetConfiguration();
+#else
     chThdCreateStatic(waAuxOutThread, sizeof(waAuxOutThread), NORMALPRIO, AuxOutThread, nullptr);
+#endif
 }
 
 #else /* (AUXOUT_DAC_PWM_DEVICE || AUXOUT_DAC_DEVICE) */
 
 void InitAuxDac()
+{
+}
+
+void AuxOutUpdate()
 {
 }
 
