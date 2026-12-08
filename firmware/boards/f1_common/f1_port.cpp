@@ -145,6 +145,7 @@ void rebootToOpenblt()
 #endif
 }
 
+#ifndef BOARD_HAS_OWN_ESR_TOGGLE
 void ToggleESRDriver(SensorType sensor)
 {
     switch (sensor) {
@@ -160,3 +161,4 @@ void ToggleESRDriver(SensorType sensor)
         break;
     }
 }
+#endif

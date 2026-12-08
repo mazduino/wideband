@@ -1,0 +1,245 @@
+#include "port.h"
+
+
+#include "wideband_config.h"
+
+#include "hal.h"
+#include "ch.hpp"
+
+void PortPrepareAnalogSampling()
+{
+    adcStart(&ADCD1, nullptr);
+}
+
+// Keep the full dual-board scan, including unused inputs, to preserve ADC timing.
+#define ADC_CHANNEL_COUNT 10
+#define ADC_SAMPLE ADC_SAMPLE_7P5
+
+static adcsample_t adcBuffer[ADC_CHANNEL_COUNT * ADC_OVERSAMPLE];
+
+static chibios_rt::BinarySemaphore adcDoneSemaphore(/* taken =*/ true);
+
+static void adcDoneCallback(ADCDriver*)
+{
+    chSysLockFromISR();
+    adcDoneSemaphore.signalI();
+    chSysUnlockFromISR();
+}
+
+const ADCConversionGroup convGroup =
+{
+    .circular = false,
+    .num_channels = ADC_CHANNEL_COUNT,
+    .end_cb = adcDoneCallback,
+    .error_cb = nullptr,
+    .cr1 = 0,
+    .cr2 =
+        ADC_CR2_CONT/* |
+        ADC_CR2_ADON*/,   /* keep ADC enabled between convertions - for GD32 */
+    .smpr1 =
+        ADC_SMPR1_SMP_AN10(ADC_SAMPLE) |
+        ADC_SMPR1_SMP_AN11(ADC_SAMPLE) |
+        ADC_SMPR1_SMP_AN12(ADC_SAMPLE) | /* PC2 - ADC123_IN12 - L_Un_3x_sense */
+        ADC_SMPR1_SMP_AN13(ADC_SAMPLE) | /* PC3 */
+        ADC_SMPR1_SMP_AN14(ADC_SAMPLE) |
+        ADC_SMPR1_SMP_AN15(ADC_SAMPLE),  /* PC5 */
+    .smpr2 =
+        ADC_SMPR2_SMP_AN0(ADC_SAMPLE) | /* PA0 */
+        ADC_SMPR2_SMP_AN1(ADC_SAMPLE) | /* PA1 - ADC12_IN1 - R_Un_3x_sense */
+        ADC_SMPR2_SMP_AN2(ADC_SAMPLE) | /* PA2 */
+        ADC_SMPR2_SMP_AN3(ADC_SAMPLE) | /* PA3 */
+        ADC_SMPR2_SMP_AN4(ADC_SAMPLE) |
+        ADC_SMPR2_SMP_AN5(ADC_SAMPLE) |
+        ADC_SMPR2_SMP_AN6(ADC_SAMPLE) | /* PA6 */
+        ADC_SMPR2_SMP_AN7(ADC_SAMPLE) | /* PA7 */
+        ADC_SMPR2_SMP_AN8(ADC_SAMPLE) | /* PB8 */
+        ADC_SMPR2_SMP_AN9(ADC_SAMPLE),
+    .sqr1 = ADC_SQR1_NUM_CH(ADC_CHANNEL_COUNT),
+    .sqr2 =
+        /* TODO: move these two channels to slow ADC! */
+        ADC_SQR2_SQ7_N(15) | /* PC5 - ADC12_IN15 - L_Heater_sense */
+        ADC_SQR2_SQ8_N(8)  | /* PB0 - ADC12_IN8 - R_Heater_sense */
+        ADC_SQR2_SQ9_N(2)  | /* PA2 - ADC12_IN2 - R_Un_sense */
+        ADC_SQR2_SQ10_N(3),  /* PA3 - ADC12_IN3 - L_Un_sense */
+    .sqr3 =
+        ADC_SQR3_SQ1_N(0)  | /* PA0 - ADC12_IN0 - R_Ip_sense */
+        ADC_SQR3_SQ2_N(1)  | /* PA1 - ADC12_IN1 - R_Un_3x_sense */
+        ADC_SQR3_SQ3_N(13) | /* PC3 - ADC123_IN13 - L_Ip_sense */
+        ADC_SQR3_SQ4_N(12) | /* PC2 - ADC123_IN12 - L_Un_3x_sense */
+        /* TODO: move these two channels to slow ADC! */
+        ADC_SQR3_SQ5_N(6)  | /* PA6 - ADC12_IN6 - R_AUX_ADC */
+        ADC_SQR3_SQ6_N(7),   /* PA7 - ADC12_IN7 - L_AUX_ADC */
+};
+
+static float AverageSamples(adcsample_t* buffer, size_t idx)
+{
+    uint32_t sum = 0;
+
+    for (size_t i = 0; i < ADC_OVERSAMPLE; i++)
+    {
+        sum += buffer[idx];
+        idx += ADC_CHANNEL_COUNT;
+    }
+
+    constexpr float scale = VCC_VOLTS / (ADC_MAX_COUNT * ADC_OVERSAMPLE);
+
+    return (float)sum * scale;
+}
+
+static float GetMaxSample(adcsample_t* buffer, size_t idx)
+{
+    adcsample_t max = 0;
+
+    for (size_t i = 0; i < ADC_OVERSAMPLE; i++)
+    {
+        if (buffer[idx] > max)
+        {
+            max = buffer[idx];
+        }
+
+        idx += ADC_CHANNEL_COUNT;
+    }
+
+    constexpr float scale = VCC_VOLTS / ADC_MAX_COUNT;
+
+    return (float)max * scale;
+}
+
+static float l_heater_voltage = 0;
+#if (AFR_CHANNELS > 1)
+static float r_heater_voltage = 0;
+static bool r_heater;
+#endif
+
+static bool l_heater;
+
+static bool isClamped(float v)
+{
+    // is voltage too close to ADC bounds?
+    return (v <= 0.01) || (v >= (VCC_VOLTS - 0.01));
+}
+
+void AnalogSampleStart()
+{
+    /* TODO: remove Vbat measurement through heaters
+     * TODO: keep heater voltage measurement for optional source for pwm calculation
+     * TODO: add aux output voltage measurement for diagnostic (use slow ADC?) */
+    l_heater = !palReadPad(L_HEATER_PORT, L_HEATER_PIN);
+#if (AFR_CHANNELS > 1)
+    r_heater = !palReadPad(R_HEATER_PORT, R_HEATER_PIN);
+#endif
+
+    adcStartConversion(&ADCD1, &convGroup, adcBuffer, ADC_OVERSAMPLE);
+}
+
+AnalogResult AnalogSampleFinish()
+{
+    adcDoneSemaphore.wait(TIME_INFINITE);
+
+    bool l_heater_new = !palReadPad(L_HEATER_PORT, L_HEATER_PIN);
+
+    if (l_heater && l_heater_new)
+    {
+        l_heater_voltage = GetMaxSample(adcBuffer, 6) / HEATER_INPUT_DIVIDER;
+    }
+
+#if (AFR_CHANNELS > 1)
+    bool r_heater_new = !palReadPad(R_HEATER_PORT, R_HEATER_PIN);
+    if (r_heater && r_heater_new)
+    {
+        r_heater_voltage = GetMaxSample(adcBuffer, 7) / HEATER_INPUT_DIVIDER;
+    }
+#endif
+
+    AnalogResult res;
+
+    /* Dual board has separate internal virtual ground = 3.3V / 2
+     * VirtualGroundVoltageInt is used to calculate Ip current only as it
+     * is used as offset for diffirential amp */
+    res.VirtualGroundVoltageInt = HALF_VCC;
+
+    for (int i = 0; i < AFR_CHANNELS; i++) {
+        res.ch[i].NernstClamped = false;
+        float NernstRaw = AverageSamples(adcBuffer, (i == 0) ? 3 : 1);
+        if (!isClamped(NernstRaw)) {
+            /* not clamped */
+            res.ch[i].NernstVoltage = (NernstRaw - NERNST_INPUT_OFFSET) * (1.0 / NERNST_INPUT_GAIN);
+        } else {
+            /* Clamped, use ungained input */
+            NernstRaw = AverageSamples(adcBuffer, (i == 0) ? 9 : 8);
+            if (isClamped(NernstRaw)) {
+                res.ch[i].NernstClamped = true;
+            }
+            /* even it is clamped */
+            res.ch[i].NernstVoltage = NernstRaw - HALF_VCC;
+        }
+    }
+    /* left */
+    res.ch[0].PumpCurrentVoltage = AverageSamples(adcBuffer, 2);
+    res.ch[0].HeaterSupplyVoltage = l_heater_voltage;
+#if (AFR_CHANNELS > 1)
+    /* right */
+    res.ch[1].PumpCurrentVoltage = AverageSamples(adcBuffer, 0);
+    res.ch[1].HeaterSupplyVoltage = r_heater_voltage;
+#endif
+
+    return res;
+}
+
+// Both channels use the same sensor type; each channel has its own pins (see io_pins.h).
+static constexpr ioportmask_t pinBit(int pin) { return (ioportmask_t)1 << pin; }
+static constexpr ioportmask_t ESR_42_MASK  = pinBit(NERNST_42_ESR_DRIVER_L_PIN)  | pinBit(NERNST_42_ESR_DRIVER_R_PIN);
+static constexpr ioportmask_t ESR_49_MASK  = pinBit(NERNST_49_ESR_DRIVER_L_PIN)  | pinBit(NERNST_49_ESR_DRIVER_R_PIN);
+static constexpr ioportmask_t ESR_ADV_MASK = pinBit(NERNST_ADV_ESR_DRIVER_L_PIN) | pinBit(NERNST_ADV_ESR_DRIVER_R_PIN);
+static constexpr ioportmask_t BIAS_49_MASK = pinBit(NERNST_49_BIAS_L_PIN)        | pinBit(NERNST_49_BIAS_R_PIN);
+
+static ioportmask_t esrActiveMask = ESR_49_MASK;
+
+static void esrPins(ioportmask_t mask, iomode_t mode)
+{
+    palSetGroupMode(NERNST_ESR_GPIO, mask, 0, mode);
+}
+
+void SetupESRDriver(SensorType sensor)
+{
+    // Everything high-Z first, then enable what the sensor type needs.
+    esrPins(ESR_42_MASK | ESR_49_MASK | ESR_ADV_MASK | BIAS_49_MASK, PAL_MODE_INPUT);
+
+    switch (sensor) {
+        case SensorType::LSU42:
+            esrActiveMask = ESR_42_MASK;
+        break;
+        case SensorType::LSU49:
+        case SensorType::LSU49_FAE:
+            esrActiveMask = ESR_49_MASK;
+            palSetPort(NERNST_ESR_GPIO, BIAS_49_MASK);
+            esrPins(BIAS_49_MASK, PAL_MODE_OUTPUT_PUSHPULL);
+        break;
+        case SensorType::LSUADV:
+            esrActiveMask = ESR_ADV_MASK;
+        break;
+    }
+
+    // Both channels start at the same level so they toggle in phase.
+    palClearPort(NERNST_ESR_GPIO, esrActiveMask);
+    esrPins(esrActiveMask, PAL_MODE_OUTPUT_PUSHPULL);
+}
+
+void ToggleESRDriver(SensorType)
+{
+    palTogglePort(NERNST_ESR_GPIO, esrActiveMask);
+}
+
+int GetESRSupplyR()
+{
+    switch (GetSensorType()) {
+        case SensorType::LSU42:
+            return 6800;
+        case SensorType::LSU49:
+        case SensorType::LSU49_FAE:
+            return 22000;
+        case SensorType::LSUADV:
+            return 47000;
+    }
+    return 0;
+}
