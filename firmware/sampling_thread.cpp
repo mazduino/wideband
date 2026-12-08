@@ -35,7 +35,8 @@ static void SamplingThread(void*)
 {
     chRegSetThreadName("Sampling");
 
-    SetupESRDriver(GetSensorType());
+    SensorType esrSensor = GetSensorType();
+    SetupESRDriver(esrSensor);
 
     /* GD32: Insert 20us delay after ADC enable */
     chThdSleepMilliseconds(1);
@@ -46,8 +47,15 @@ static void SamplingThread(void*)
     {
         auto result = AnalogSampleFinish();
 
+        // Sensor type can be changed over CAN: move the ESR driver to the new pin
+        if (GetSensorType() != esrSensor)
+        {
+            esrSensor = GetSensorType();
+            SetupESRDriver(esrSensor);
+        }
+
         // Toggle the pin after sampling so that any switching noise occurs while we're doing our math instead of when sampling
-        ToggleESRDriver(GetSensorType());
+        ToggleESRDriver(esrSensor);
 
         AnalogSampleStart();
 
