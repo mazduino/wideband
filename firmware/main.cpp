@@ -134,7 +134,9 @@ extern "C" void HardFault_Handler_C(void* sp) {
 #endif
 
 	//Cause debugger to stop. Ignored if no debugger is attached
+#ifndef FAULT_RESET_WITHOUT_BKPT
 	bkpt();
+#endif
 	NVIC_SystemReset();
 }
 
@@ -164,7 +166,9 @@ extern "C" void UsageFault_Handler_C(void* sp) {
 	(void)isDivideByZeroFault;
 #endif
 
+#ifndef FAULT_RESET_WITHOUT_BKPT
 	bkpt();
+#endif
 	NVIC_SystemReset();
 }
 
@@ -196,6 +200,8 @@ extern "C" void MemManage_Handler_C(void* sp) {
 	(void)isFaultAddressValid;
 #endif
 
+#ifndef FAULT_RESET_WITHOUT_BKPT
 	bkpt();
+#endif
 	NVIC_SystemReset();
 }

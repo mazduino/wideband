@@ -18,6 +18,10 @@
 // *******************************
 #define VM_RESISTOR_VALUE (10)
 
+// On Cortex-M0 a BKPT without a debugger attached locks the core up instead of
+// being ignored, so the fault handlers would never reach their reset.
+#define FAULT_RESET_WITHOUT_BKPT
+
 // *******************************
 //    Analog output
 // *******************************
