@@ -18,6 +18,23 @@ float. The sampling thread moves the driver to the new pin when the type changes
 `for_rusefi/`, which holds the stock f0_module image that rusEFI flashes over CAN: do not use
 the ECU's wideband update on this board.
 
+## Pump control
+
+There are two builds, which differ only in the LSU4.9 / LSU ADV pump PID gain:
+
+| Build | Command | Kp / Ki | Sensor |
+|-------|---------|---------|--------|
+| normal | `./build_wideband.sh` | 50 / 10000 (common) | genuine Bosch LSU4.9 |
+| gain 50 | `PUMP_GAIN=50 ./build_wideband.sh` | 25 / 5000 | OEM LSU4.9 |
+
+With an OEM LSU4.9 on the bench, the common gain makes the pump loop oscillate: the pump duty
+swings rail to rail in free air and near lambda 1, and the lambda reading jumps. At half gain
+it holds steady. The integrator clamp is the same in both builds, so the pump can still reach
+full current. The gain 50 build writes to `deliver/f0_module_v2_gain50/`.
+
+The ECU can scale the gain further with byte 2 of its status frame. With the gain 50 build,
+leave that at 100%: 50% there would give a quarter of the common gain.
+
 ## Analog output
 
 PA4 (TIM14_CH1, AF4) drives a 0-5 V analog output: PWM at SYSCLK / 4096 (11.7 kHz), two RC

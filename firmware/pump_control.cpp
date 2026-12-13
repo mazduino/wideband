@@ -12,10 +12,15 @@ struct pump_control_state {
     Pid pumpPid;
 };
 
+#ifndef BOSCH_PUMP_KP
+#define BOSCH_PUMP_KP 50
+#define BOSCH_PUMP_KI 10000
+#endif
+
 // common for LSU4.9 and LSU ADV
 PidConfig boschPumpPidConfig = {
-    .kP = 50,
-    .kI = 10000,
+    .kP = BOSCH_PUMP_KP,
+    .kI = BOSCH_PUMP_KI,
     .kD = 0,
     .clamp = 10,
 };

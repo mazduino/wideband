@@ -18,6 +18,19 @@
 // *******************************
 #define VM_RESISTOR_VALUE (10)
 
+// *******************************
+//    Pump control
+// *******************************
+// LSU4.9 / LSU ADV pump PID. The default build keeps the common gain (Kp 50, Ki 10000), which
+// suits genuine Bosch sensors. The PUMP_GAIN=50 build (build_wideband.sh) halves Kp and Ki for
+// OEM LSU4.9 sensors: with one of those the loop oscillates at the common gain (bench: pump duty
+// rail to rail in free air and near lambda 1). Halving Kp and Ki matches an ECU pump gain of 50%,
+// but keeps the integrator clamp at 10, so the full pump current is still available.
+#ifdef PUMP_GAIN_HALF
+#define BOSCH_PUMP_KP 25
+#define BOSCH_PUMP_KI 5000
+#endif
+
 // On Cortex-M0 a BKPT without a debugger attached locks the core up instead of
 // being ignored, so the fault handlers would never reach their reset.
 #define FAULT_RESET_WITHOUT_BKPT

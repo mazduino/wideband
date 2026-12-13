@@ -10,7 +10,15 @@ cd bootloader
 cd ../../..
 
 BOARD=f0_module_v2
-DELIVER_DIR=deliver/${BOARD}
+
+# PUMP_GAIN=50 builds the variant for OEM LSU4.9 sensors: half the LSU4.9/ADV pump PID gain
+PUMP_GAIN=${PUMP_GAIN:-100}
+case ${PUMP_GAIN} in
+    100) GAIN_DEFS=""; SUFFIX="" ;;
+    50) GAIN_DEFS="-DPUMP_GAIN_HALF"; SUFFIX="_gain50" ;;
+    *) echo "PUMP_GAIN must be 100 or 50"; exit 1 ;;
+esac
+DELIVER_DIR=deliver/${BOARD}${SUFFIX}
 
 # delete the elf to force a re-link (it might not pick up the bootloader otherwise)
 rm -rf build/
@@ -19,7 +27,7 @@ mkdir -p ${DELIVER_DIR}
 rm -rf ${DELIVER_DIR}/*
 
 # build app firmware!
-make -j12 BOARD=${BOARD}
+make -j12 BOARD=${BOARD} UDEFS="${GAIN_DEFS}"
 
 
 # Copy the bin without the bootloader (the image consumed by rusEfi has no bootloader on it)
