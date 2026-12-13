@@ -4,6 +4,7 @@
 
 #include "status.h"
 #include "can_helper.h"
+#include "can_aemnet.h"
 #include "heater_control.h"
 #include "lambda_conversion.h"
 #include "sampling.h"
@@ -262,8 +263,25 @@ void SendRusefiFormat(uint8_t ch)
     }
 }
 
+#ifdef RUSEFI_FRAMES_ONLY_WITH_ECU
+// A rusEFI ECU sends its status frame every 50 ms while it reads a CAN wideband
+#define RUSEFI_ECU_PRESENT_TIMEOUT_MS 2000
+
+static bool RusefiEcuPresent()
+{
+    return !canStatusMsgTimer.hasElapsedMs(RUSEFI_ECU_PRESENT_TIMEOUT_MS);
+}
+#endif
+
 // Weak link so boards can override it
 __attribute__((weak)) void SendCanForChannel(uint8_t ch)
 {
-    SendRusefiFormat(ch);
+#ifdef RUSEFI_FRAMES_ONLY_WITH_ECU
+    // Standalone use: keep the rusEFI IDs off a bus where nobody reads them
+    if (RusefiEcuPresent())
+#endif
+    {
+        SendRusefiFormat(ch);
+    }
+    SendAemNetUEGOFormat(configuration, ch);
 }

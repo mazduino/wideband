@@ -279,13 +279,14 @@
 /*
  * GPIOB setup:
  *
+ * PB0  - Heater supply sense, ADC_IN8 (analog)
  * PB3  - Nernst ESR driver, LSU4.2 (GPIO)  (input by default, driven output by SetupESRDriver())
  * PB4  - Nernst ESR driver, LSU ADV (GPIO) (input by default, driven output by SetupESRDriver())
  * PB5  - Blue LED                  (output pushpull)
  * PB6  - Green LED                 (output pushpull)
  * PB7  - Nernst ESR driver, LSU4.9 (GPIO)  (input by default, driven output by SetupESRDriver())
  */
-#define VAL_GPIOB_MODER             (PIN_MODE_INPUT(GPIOB_PIN0) |         \
+#define VAL_GPIOB_MODER             (PIN_MODE_ANALOG(GPIOB_PIN0) |         \
                                      PIN_MODE_INPUT(GPIOB_PIN1) |         \
                                      PIN_MODE_INPUT(GPIOB_PIN2) |           \
                                      PIN_MODE_INPUT(GPIOB_PIN3) |       \
@@ -333,7 +334,7 @@
                                      PIN_OSPEED_LOW(GPIOB_PIN13) |         \
                                      PIN_OSPEED_LOW(GPIOB_PIN14) |         \
                                      PIN_OSPEED_LOW(GPIOB_PIN15))
-#define VAL_GPIOB_PUPDR             (PIN_PUPDR_PULLUP(GPIOB_PIN0) |       \
+#define VAL_GPIOB_PUPDR             (PIN_PUPDR_FLOATING(GPIOB_PIN0) |       \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN1) |       \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN2) |         \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN3) |    \

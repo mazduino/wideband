@@ -7,7 +7,7 @@
 #include "ch.hpp"
 #include "hal.h"
 
-#define ADC_CHANNEL_COUNT 3
+#define ADC_CHANNEL_COUNT 4
 
 void PortPrepareAnalogSampling()
 {
@@ -34,7 +34,7 @@ const ADCConversionGroup convGroup =
     ADC_CFGR1_CONT | ADC_CFGR1_RES_12BIT,                  // CFGR1
     ADC_TR(0, 0),       // TR
     ADC_SMPR_SMP_7P5,      // SMPR
-    ADC_CHSELR_CHSEL0 | ADC_CHSELR_CHSEL2 | ADC_CHSELR_CHSEL3
+    ADC_CHSELR_CHSEL0 | ADC_CHSELR_CHSEL2 | ADC_CHSELR_CHSEL3 | ADC_CHSELR_CHSEL8
 };
 
 static float AverageSamples(adcsample_t* buffer, size_t idx)
@@ -68,7 +68,8 @@ AnalogResult AnalogSampleFinish()
             {
                 .NernstVoltage = AverageSamples(adcBuffer, 0) * (1.0 / NERNST_INPUT_GAIN),
                 .PumpCurrentVoltage = AverageSamples(adcBuffer, 1),
-                .HeaterSupplyVoltage = 0,
+                // PB0, heater supply after the reverse polarity diode
+                .HeaterSupplyVoltage = AverageSamples(adcBuffer, 3) / HEATER_INPUT_DIVIDER,
                 .NernstClamped = false,
             },
         },

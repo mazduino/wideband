@@ -42,3 +42,23 @@
 // 0-3.3V becomes 0-4.95V. Keep in sync with R38/R39 on the analog_out sheet.
 #define AUXOUT_GAIN ((10.0 + 20.0) / 20.0)
 
+// *******************************
+//    Standalone mode (ECUs other than rusEFI)
+// *******************************
+// Always send the AEMnet UEGO frame next to the rusEFI frames, whatever the stored config
+// says, so any ECU that reads that format can use the module. The ID is 0x180 + the module's
+// rusEFI index: 0x180 for the first module, 0x181 for the second, and so on.
+#define AEMNET_UEGO_ALWAYS_ON
+// Send the rusEFI frames (0x190/0x191) only while a rusEFI ECU sends its status frame
+#define RUSEFI_FRAMES_ONLY_WITH_ECU
+
+// *******************************
+//    Heater supply sense
+// *******************************
+// The heater supply reaches PB0 through a 100k/10k divider, so the module
+// heats on its own measured voltage, with or without a rusEFI ECU.
+#define HEATER_INPUT_DIVIDER (10.0 / (10.0 + 100.0))
+#define HEATER_FILTER_ALPHA (0.1f)
+// Under 1 V the divider is taken as not connected (the WBO on the Mazduino-6CH-WBO ECU leaves
+// its top open), and the battery voltage from the ECU status frame is used instead.
+#define HEATER_SENSE_ABSENT_VOLTS (1.0f)

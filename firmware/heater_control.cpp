@@ -237,6 +237,12 @@ void HeaterControllerBase::Update(const ISampler& sampler, HeaterAllow heaterAll
     #if defined(HEATER_INPUT_DIVIDER)
         // if board has ability to measure heater supply localy - use it
         float heaterSupplyVoltage = sampler.GetInternalHeaterVoltage();
+        #ifdef HEATER_SENSE_ABSENT_VOLTS
+        // Some boards leave the top of the divider open: then use the ECU's battery voltage
+        if (heaterSupplyVoltage < HEATER_SENSE_ABSENT_VOLTS) {
+            heaterSupplyVoltage = GetRemoteBatteryVoltage();
+        }
+        #endif
     #elif defined(BOARD_HAS_VOLTAGE_SENSE)
         float heaterSupplyVoltage = GetSupplyVoltage();
     #else // not BOARD_HAS_VOLTAGE_SENSE
